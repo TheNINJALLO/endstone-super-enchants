@@ -20,8 +20,9 @@
 </p>
 
 <p align="center">
-  <a href="#overview">Overview</a> &bull;
-  <a href="#compatibility">Compatibility</a> &bull;
+  <a href="#what-it-does">What it does</a> &bull;
+  <a href="#how-to-use">How to use</a> &bull;
+  <a href="#commands-and-permissions">Commands</a> &bull;
   <a href="#install">Install</a> &bull;
   <a href="https://github.com/TheNINJALLO/endstone-super-enchants/releases">Releases</a>
 </p>
@@ -30,11 +31,28 @@
 
 Apply allowed enchants up to 32767; generate enchanted books. OP + tag 'opsec' required. This release is aligned with Endstone 0.11.8 and Minecraft Bedrock Dedicated Server 1.26.40, and is distributed as a Python wheel for direct installation in an Endstone server.
 
-## Capabilities
+## What it does
 
-- Apply supported enchantments up to level 32767
-- Generate enchanted books through controlled commands
-- Operator and security-tag authorization gates
+- Force-applies supported enchantments up to level 32767 to held items or worn armor.
+- Creates high-level enchanted books and removes enchantments from items or armor.
+- Gates every command behind the `opsec` scoreboard tag.
+
+## How to use
+
+1. Grant a trusted operator the security tag with `/tag <player> add opsec`.
+2. Hold the target item and use `/op_enchant`, or use the armor/book variants shown below.
+3. Use `all` as the enchantment only when every supported enchantment is intended, and verify the target player before submitting.
+4. Remove access with `/tag <player> remove opsec` when administrative work is finished.
+
+## Commands and permissions
+
+| Command / usage | What it does | Access |
+|---|---|---|
+| `/op_enchant <enchant: str> <level: int>`<br>`/op_enchant <enchant: str> <level: int> <player: str>` | Apply enchantment(s) to held item (force, ignores item type) | Scoreboard tag `opsec` |
+| `/op_enchant_armor <enchant: str> <level: int>`<br>`/op_enchant_armor <enchant: str> <level: int> <player: str>` | Apply enchantment(s) to all worn armor (force, ignores item type) | Scoreboard tag `opsec` |
+| `/strip_enchants`<br>`/strip_enchants <player: str>` | Remove all enchantments from held item | Scoreboard tag `opsec` |
+| `/strip_enchants_armor`<br>`/strip_enchants_armor <player: str>` | Remove all enchantments from all worn armor | Scoreboard tag `opsec` |
+| `/op_book <enchant: str> <level: int>`<br>`/op_book <enchant: str> <level: int> <count: int>` | Give an enchanted book with stored enchantments | Scoreboard tag `opsec` |
 
 ## Compatibility
 
