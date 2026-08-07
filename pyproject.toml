@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-super-enchants"
+version = "3.1.1"
+description = "Apply allowed enchants up to 32767; generate enchanted books. OP + tag 'opsec' required."
+requires-python = ">=3.10"
+dependencies = ["endstone>=0.11.8,<0.12"]
+
+[project.entry-points."endstone"]
+super-enchants = "endstone_super_enchants:SuperEnchantsPlugin"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/endstone_super_enchants"]
