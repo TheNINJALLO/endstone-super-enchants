@@ -7,7 +7,7 @@ from endstone import Player  # type: ignore
 MAX_LEVEL = 32767
 REQUIRED_TAG = "opsec"
 
-# All 33 enchantment constants from endstone.enchantments.Enchantment
+# Supported Bedrock enchantment IDs.
 # Using minecraft:-prefixed string IDs for add_enchant(id, level, force)
 ENCHANT_IDS: List[str] = [
     "minecraft:protection",
@@ -49,54 +49,23 @@ ENCHANT_IDS: List[str] = [
     "minecraft:luck_of_the_sea",
     "minecraft:lure",
     "minecraft:wind_burst",
+    "minecraft:lunge",
     "minecraft:vanishing",
     "minecraft:binding",
 ]
 
-# Bedrock numeric IDs — used in /give NBT for enchanted books
-BEDROCK_ENCHANT_NUMERIC: dict[str, int] = {
-    "minecraft:protection": 0,
-    "minecraft:fire_protection": 1,
-    "minecraft:feather_falling": 2,
-    "minecraft:blast_protection": 3,
-    "minecraft:projectile_protection": 4,
-    "minecraft:respiration": 5,
-    "minecraft:aqua_affinity": 6,
-    "minecraft:thorns": 7,
-    "minecraft:depth_strider": 8,
-    "minecraft:frost_walker": 9,
-    "minecraft:binding": 10,
-    "minecraft:sharpness": 11,
-    "minecraft:smite": 12,
-    "minecraft:bane_of_arthropods": 13,
-    "minecraft:knockback": 14,
-    "minecraft:fire_aspect": 15,
-    "minecraft:looting": 16,
-    "minecraft:efficiency": 17,
-    "minecraft:silk_touch": 18,
-    "minecraft:unbreaking": 19,
-    "minecraft:fortune": 20,
-    "minecraft:power": 21,
-    "minecraft:punch": 22,
-    "minecraft:flame": 23,
-    "minecraft:infinity": 24,
-    "minecraft:luck_of_the_sea": 25,
-    "minecraft:lure": 26,
-    "minecraft:loyalty": 27,
-    "minecraft:impaling": 28,
-    "minecraft:riptide": 29,
-    "minecraft:channeling": 30,
-    "minecraft:multishot": 31,
-    "minecraft:piercing": 32,
-    "minecraft:quick_charge": 33,
-    "minecraft:mending": 34,
-    "minecraft:vanishing": 35,
-    "minecraft:soul_speed": 36,
-    "minecraft:swift_sneak": 37,
-    "minecraft:wind_burst": 38,
-    "minecraft:density": 39,
-    "minecraft:breach": 40,
-}
+def _runtime_enchant_entry(ench_id: str, level: int):
+    """Let the running registry encode numeric IDs; they vary across runtimes."""
+    from endstone.inventory import ItemStack
+
+    sample = ItemStack("minecraft:enchanted_book")
+    meta = sample.item_meta
+    if not meta.add_enchant(ench_id, level, True) or not sample.set_item_meta(meta):
+        return None
+    nbt = sample.nbt
+    if "ench" not in nbt or len(nbt["ench"]) != 1:
+        return None
+    return nbt["ench"][0]
 
 
 def _clamp(n: int, lo: int, hi: int) -> int:
@@ -164,7 +133,7 @@ class SuperEnchantsPlugin(Plugin):
     """
 
     api_version = "0.11"
-    version = "3.1.2"
+    version = "3.1.4"
     description = f"Slash-command enchants up to {MAX_LEVEL}; enchanted books; tag '{REQUIRED_TAG}' required."
     authors = ["TheN1NJ4LL0"]
 
@@ -172,36 +141,31 @@ class SuperEnchantsPlugin(Plugin):
         "op_enchant": {
             "description": "Apply enchantment(s) to held item (force, ignores item type)",
             "usages": [
-                "/op_enchant <enchant: str> <level: int>",
-                "/op_enchant <enchant: str> <level: int> <player: str>",
+                "/op_enchant <enchant: str> <level: int> [player: str]",
             ],
         },
         "op_enchant_armor": {
             "description": "Apply enchantment(s) to all worn armor (force, ignores item type)",
             "usages": [
-                "/op_enchant_armor <enchant: str> <level: int>",
-                "/op_enchant_armor <enchant: str> <level: int> <player: str>",
+                "/op_enchant_armor <enchant: str> <level: int> [player: str]",
             ],
         },
         "strip_enchants": {
             "description": "Remove all enchantments from held item",
             "usages": [
-                "/strip_enchants",
-                "/strip_enchants <player: str>",
+                "/strip_enchants [player: str]",
             ],
         },
         "strip_enchants_armor": {
             "description": "Remove all enchantments from all worn armor",
             "usages": [
-                "/strip_enchants_armor",
-                "/strip_enchants_armor <player: str>",
+                "/strip_enchants_armor [player: str]",
             ],
         },
         "op_book": {
             "description": "Give an enchanted book with stored enchantments",
             "usages": [
-                "/op_book <enchant: str> <level: int>",
-                "/op_book <enchant: str> <level: int> <count: int>",
+                "/op_book <enchant: str> <level: int> [count: int]",
             ],
         },
     }
@@ -276,7 +240,8 @@ class SuperEnchantsPlugin(Plugin):
                         applied += 1
                 except Exception:
                     pass
-            item.set_item_meta(meta)
+            if not item.set_item_meta(meta):
+                applied = 0
         except Exception:
             pass
 
@@ -303,7 +268,7 @@ class SuperEnchantsPlugin(Plugin):
             nbt = CompoundTag()
 
         # Get existing ench list or create new one
-        ench_list = nbt.get("ench", None)
+        ench_list = nbt["ench"] if "ench" in nbt else None
         if ench_list is None or not isinstance(ench_list, ListTag):
             ench_list = ListTag()
 
@@ -312,7 +277,7 @@ class SuperEnchantsPlugin(Plugin):
         try:
             for i in range(len(ench_list)):
                 entry = ench_list[i]
-                eid_tag = entry.get("id", None)
+                eid_tag = entry["id"] if "id" in entry else None
                 if eid_tag is not None:
                     eid_val = eid_tag.value if hasattr(eid_tag, "value") else int(eid_tag)
                     existing_ids[eid_val] = i
@@ -321,9 +286,10 @@ class SuperEnchantsPlugin(Plugin):
 
         applied = 0
         for ench_id in ids_to_apply:
-            numeric_id = BEDROCK_ENCHANT_NUMERIC.get(ench_id)
-            if numeric_id is None:
+            entry = _runtime_enchant_entry(ench_id, level)
+            if entry is None:
                 continue
+            numeric_id = entry["id"].value
 
             if numeric_id in existing_ids:
                 # Update existing entry's level
@@ -335,12 +301,9 @@ class SuperEnchantsPlugin(Plugin):
                     pass
             else:
                 # Add new entry
-                entry = CompoundTag()
-                entry["id"] = ShortTag(numeric_id)
-                entry["lvl"] = ShortTag(level)
                 try:
                     ench_list.append(entry)
-                    existing_ids[numeric_id] = len(existing_ids)
+                    existing_ids[numeric_id] = len(ench_list) - 1
                     applied += 1
                 except Exception:
                     pass
@@ -381,7 +344,7 @@ class SuperEnchantsPlugin(Plugin):
             from endstone.nbt import ListTag
             nbt = item.nbt
             if nbt is not None:
-                existing = nbt.get("ench", None)
+                existing = nbt["ench"] if "ench" in nbt else None
                 if existing is not None:
                     if count == 0:
                         count = len(existing)
@@ -395,60 +358,37 @@ class SuperEnchantsPlugin(Plugin):
     # ----------------------- enchanted books --------------------------
 
     def _give_enchanted_book(self, player: Player, which: str, level: int, count: int) -> int:
-        """Create an enchanted book via ItemStack + add_enchant and give to player."""
+        """Create enchanted books after checking space for the full request."""
         from endstone.inventory import ItemStack
 
         level = _clamp(level, 1, MAX_LEVEL)
         count = max(1, min(64, int(count)))
 
-        if which.lower() == "all":
-            ids_to_give = list(ENCHANT_IDS)
-        else:
-            ids_to_give = [_normalize_enchant_id(which)]
-
         book = ItemStack("minecraft:enchanted_book", count)
-        meta = book.item_meta
-        added = 0
-
-        for ench_id in ids_to_give:
-            try:
-                if meta.add_enchant(ench_id, level, True):
-                    added += 1
-            except Exception:
-                pass
-
+        added = self._apply_enchants_to_item(book, which, level)
         if added == 0:
             return 0
-
-        book.set_item_meta(meta)
-
-        # Add book to player inventory
+        # Check capacity first so a partial insert cannot lose enchanted books.
+        # An empty slot always accepts this stack; identical stacks can also merge.
+        capacity = 0
+        inv = player.inventory
+        for slot in range(inv.size):
+            existing = inv.get_item(slot)
+            if _is_empty_item(existing):
+                capacity += min(inv.max_stack_size, book.max_stack_size)
+            elif existing.is_similar(book):
+                capacity += max(0, min(inv.max_stack_size, existing.max_stack_size) - existing.amount)
+        if capacity < count:
+            player.send_message("§cNot enough inventory space for the enchanted books.")
+            return 0
         try:
-            player.inventory.add_item(book)
-        except Exception:
-            # Fallback: set in main hand if add_item doesn't exist
-            try:
-                inv = player.inventory
-                # Find first empty slot
-                for slot in range(inv.size):
-                    try:
-                        slot_item = inv.get_item(slot)
-                        if _is_empty_item(slot_item):
-                            inv.set_item(slot, book)
-                            break
-                    except Exception:
-                        continue
-                else:
-                    # No empty slot — drop via /give as last resort
-                    safe_name = f'"{player.name}"'
-                    self.server.dispatch_command(
-                        self.server.command_sender,
-                        f'give {safe_name} enchanted_book {count}'
-                    )
-            except Exception as e:
-                player.send_message(f"§cFailed to give book: {e}")
+            leftovers = inv.add_item(book)
+            if leftovers:
+                player.send_message("§cInventory did not accept all books; check available space.")
                 return 0
-
+        except Exception as exc:
+            player.send_message(f"§cFailed to give book: {exc}")
+            return 0
         return added
 
     # ----------------------- command handler --------------------------
@@ -485,6 +425,8 @@ class SuperEnchantsPlugin(Plugin):
             self._set_hand_item(target, item)
             if count == 0 and _is_empty_item(item):
                 player.send_message("§eNo item in hand.")
+            elif count == 0:
+                player.send_message(f"§cCould not apply enchantment '{which}'. Check the name and server logs.")
             else:
                 player.send_message(
                     f"§aApplied §f{count}§a enchant(s) to {target.name}'s held item @ §f{_clamp(level,1,MAX_LEVEL)}§a."
@@ -574,7 +516,7 @@ class SuperEnchantsPlugin(Plugin):
                     "§7(Use an §lAnvil§r§7 to apply.)"
                 )
             else:
-                player.send_message(f"§cUnknown enchantment '{which}'. Check the name and try again.")
+                player.send_message(f"§cCould not give enchanted books. Check enchantment '{which}' and inventory space.")
             return True
 
         return False
