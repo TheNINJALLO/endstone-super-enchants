@@ -1,3 +1,7 @@
+[Download compatibility release v3.1.5](https://github.com/TheNINJALLO/endstone-super-enchants/releases/tag/v3.1.5).
+
+> Compatibility update **3.1.5** targets **Endstone 0.11.16 / BDS 1.26.65.1**, protocol **2225**, Python **3.11+**. API level remains **0.11**. Keep configuration and player data when replacing the wheel. Earlier acceptance records below describe their original builds; current qualification is tracked in the workspace upgrade report.
+
 <!-- endstone-professional-header:start -->
 <p align="center">
   <img src="docs/assets/banner.svg" width="100%" alt="Endstone Super Enchants &mdash; Apply allowed enchants up to 32767; generate enchanted books. OP + tag &#39;opsec&#39; required">
@@ -9,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img alt="Endstone 0.11.15" src="https://img.shields.io/badge/Endstone-0.11.15-52b7a8?style=flat-square">
+  <img alt="Endstone 0.11.16" src="https://img.shields.io/badge/Endstone-0.11.16-52b7a8?style=flat-square">
   <img alt="API 0.11" src="https://img.shields.io/badge/API-0.11-63b8ff?style=flat-square">
-  <img alt="BDS 1.26.60.6" src="https://img.shields.io/badge/BDS-1.26.60.6-8b7dff?style=flat-square">
+  <img alt="BDS 1.26.65.1" src="https://img.shields.io/badge/BDS-1.26.65.1-8b7dff?style=flat-square">
   <img alt="Python >=3.11" src="https://img.shields.io/badge/Python-%3E=3.11-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
 </p>
 
@@ -69,7 +73,7 @@ Apply allowed enchants up to 32767; generate enchanted books. Every command requ
 Download the wheel from the matching GitHub release:
 
 ```bash
-gh release download v3.1.4 --repo TheNINJALLO/endstone-super-enchants --pattern "*.whl"
+gh release download v3.1.5 --repo TheNINJALLO/endstone-super-enchants --pattern "*.whl"
 ```
 
 Copy the downloaded wheel into the server's `plugins/` directory, remove any older wheel for the same plugin, and restart Endstone.
@@ -79,7 +83,7 @@ Copy the downloaded wheel into the server's `plugins/` directory, remove any old
 
 For example, hold a sword and run `/op_enchant sharpness 32767`. Use `all` for all supported enchants. Quote gamertags containing spaces: `/op_enchant sharpness 32767 "Example Player"`.
 
-Version 3.1.4 uses a single optional-argument command definition for each command, fixes the native NBT fallback and enchant removal, checks metadata writes, and checks inventory capacity before creating books. Numeric enchant IDs come from the running registry instead of a legacy table, and `all` includes `lunge`. It reports failed operations explicitly and preserves enchanted metadata instead of falling back to an unenchanted `/give`. The local 0.11.15 server checks cover command parsing and item metadata; connected-player inventory/anvil behavior still needs an in-game check. The previously reported syntax error was not reproduced with the original command definitions.
+Version 3.1.5 uses a single optional-argument command definition for each command, fixes the native NBT fallback and enchant removal, checks metadata writes, and checks inventory capacity before creating books. Numeric enchant IDs come from the running registry instead of a legacy table, and `all` includes `lunge`. It reports failed operations explicitly and preserves enchanted metadata instead of falling back to an unenchanted `/give`. The local 0.11.15 server checks cover command parsing and item metadata; connected-player inventory/anvil behavior still needs an in-game check. The previously reported syntax error was not reproduced with the original command definitions.
 
 ## Configuration and secrets
 
