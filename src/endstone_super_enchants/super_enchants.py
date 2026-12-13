@@ -133,7 +133,7 @@ class SuperEnchantsPlugin(Plugin):
     """
 
     api_version = "0.11"
-    version = "3.1.5"
+    version = "3.1.6"
     description = f"Slash-command enchants up to {MAX_LEVEL}; enchanted books; tag '{REQUIRED_TAG}' required."
     authors = ["TheN1NJ4LL0"]
 
